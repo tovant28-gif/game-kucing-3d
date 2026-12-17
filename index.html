@@ -126,6 +126,28 @@
       .stat { background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.16); border-radius: 12px; padding: 8px 14px; min-width: 96px; }
       .stat .v { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
       .stat .k { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
+      #level-plate { position:absolute; top:calc(84px + env(safe-area-inset-top,0px)); left:12px; min-width:118px; }
+      #level-plate .label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+      #level-val{font-size:20px;font-weight:800;color:#8affc1}
+      #btn-mute{position:fixed;z-index:11;top:calc(84px + env(safe-area-inset-top,0px));right:12px;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(16,32,44,.62);color:#fff;font-size:20px;cursor:pointer}
+      .cat-pick{display:flex;gap:8px;justify-content:center;margin:12px 0 2px;flex-wrap:wrap}
+      .cat-pick button{border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.09);color:#fff;border-radius:14px;padding:9px 13px;font-weight:800;cursor:pointer;font-size:14px}
+      .cat-pick button.sel{border-color:#ffd166;background:rgba(255,209,102,.22)}
+      .board{text-align:left;margin:12px auto 0;max-width:330px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.7}
+      .board h3{margin:0 0 4px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:#ffd166}
+      .share-btn{background:linear-gradient(180deg,#57cc5e,#2f9e44);box-shadow:0 6px 18px rgba(47,158,68,.45)}
+      @media (orientation:landscape) and (max-height:540px){
+        .card{width:min(640px,96vw);padding:12px 20px}
+        .card h1{font-size:24px}.card p{font-size:13.5px;margin:4px 0}
+        .rules{font-size:12.5px;line-height:1.45;margin-top:6px}
+        .big-btn{margin-top:8px;padding:10px 30px;min-height:44px;font-size:16px}
+        .final-score{font-size:36px}.board{margin-top:8px;line-height:1.45}
+        #score-val,#fish-val{font-size:20px}#level-plate{top:calc(72px + env(safe-area-inset-top,0px))}
+        #btn-mute{top:calc(72px + env(safe-area-inset-top,0px))}
+        #joystick{width:104px;height:104px;bottom:14px}#btn-jump{width:72px;height:72px;bottom:22px}
+        #btn-meow{right:104px;bottom:30px}
+      }
+      @media (orientation:portrait){ #timer-wrap{width:min(220px,34vw)} }
       #err-box {
         position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 50; display: none;
         background: #7a1610; color: #fff; border-radius: 10px; padding: 10px 14px; font-size: 13px; line-height: 1.4;
@@ -149,10 +171,12 @@
         <div class="label">Ikan</div>
         <div id="fish-val">0 🐟</div>
       </div>
+      <div class="plate" id="level-plate"><div class="label">Level</div><div id="level-val">1</div></div>
       <div id="combo-pop"></div>
       <div class="plate" id="hint">WASD / panah — jalan &nbsp;•&nbsp; Spasi — lompat &nbsp;•&nbsp; Seret layar — putar kamera &nbsp;•&nbsp; M — meow</div>
     </div>
 
+    <button id="btn-mute" type="button" aria-label="Suara">🔊</button>
     <!-- Touch controls -->
     <div id="touch-controls">
       <div id="joystick"><div id="stick"></div></div>
@@ -164,13 +188,19 @@
     <div class="overlay" id="start-overlay">
       <div class="card">
         <h1>Petualangan <span class="oren">Kucing Oren</span></h1>
-        <p>Si Oren lapar! Bantu dia menangkap ikan sebanyak-banyaknya di taman sebelum waktu habis.</p>
+        <p>Pilih kucingmu, lalu tangkap ikan sebanyak-banyaknya di taman besar sebelum waktu habis. Bisa portrait atau landscape!</p>
         <div class="rules">
           <div>🐟 &nbsp;<b class="blue">Ikan biru</b> — 10 poin, ada yang melayang tinggi: lompat untuk menangkapnya!</div>
           <div>✨ &nbsp;<b class="gold">Ikan emas</b> — 30 poin, muncul sebentar saja. Jangan sampai lolos!</div>
           <div>🔥 &nbsp;Tangkap beruntun tanpa jeda lama untuk <b>kombo</b> dan poin bonus.</div>
-          <div>⏱️ &nbsp;Waktu kamu <b>90 detik</b>. Setiap ikan bikin Si Oren makin gesit!</div>
+          <div>⏱️ &nbsp;Waktu <b>90 detik</b>. Tiap 8 ikan naik <b>level</b>: ikan makin jauh &amp; tinggi, emas makin cepat hilang!</div>
         </div>
+        <div class="cat-pick" id="cat-pick">
+          <button type="button" data-cat="oren" class="sel">🧡 Oren</button>
+          <button type="button" data-cat="hitam">🖤 Hitam</button>
+          <button type="button" data-cat="belang">🤍 Belang</button>
+        </div>
+        <div class="board" id="board-start"></div>
         <button class="big-btn" id="btn-start" type="button">Mulai Main</button>
         <p style="font-size:12.5px; opacity:0.75; margin-top:12px;">Di HP: pakai joystick di kiri bawah. Di komputer: WASD + Spasi.</p>
       </div>
@@ -188,6 +218,8 @@
           <div class="stat"><div class="v" id="final-gold">0</div><div class="k">Ikan Emas</div></div>
           <div class="stat"><div class="v" id="final-combo">0</div><div class="k">Kombo Max</div></div>
         </div>
+        <div class="board" id="board-end"></div>
+        <button class="big-btn share-btn" id="btn-share" type="button">📤 Bagikan Skor</button>
         <button class="big-btn" id="btn-again" type="button">Main Lagi</button>
       </div>
     </div>
@@ -213,6 +245,8 @@
 
         /* ================= AUDIO (WebAudio synth) ================= */
         var actx = null;
+        var muted = false;
+        try { muted = localStorage.getItem('kucing3d-muted') === '1'; } catch(e) {}
         function audio() {
           if (!actx) {
             try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; }
@@ -221,6 +255,7 @@
           return actx;
         }
         function tone(freqA, freqB, dur, type, vol, delay) {
+          if (muted) return;
           var ac = audio(); if (!ac) return;
           var t0 = ac.currentTime + (delay || 0);
           var o = ac.createOscillator(), g = ac.createGain();
@@ -234,6 +269,7 @@
           o.start(t0); o.stop(t0 + dur + 0.05);
         }
         function sfxMeow() {
+          if (muted) return;
           var ac = audio(); if (!ac) return;
           var t0 = ac.currentTime;
           var o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
@@ -253,6 +289,26 @@
         function sfxJump() { tone(300, 640, 0.16, 'sine', 0.12, 0); }
         function sfxEnd() { tone(523, 523, 0.16, 'triangle', 0.2, 0); tone(659, 659, 0.16, 'triangle', 0.2, 0.16); tone(784, 784, 0.16, 'triangle', 0.2, 0.32); tone(1046, 1046, 0.3, 'triangle', 0.22, 0.48); }
 
+        var musicTimer = null, musicStep = 0;
+        var MELODY = [523,587,659,784,659,587,523,587,440,523,587,659,587,523,440,392];
+        function startMusic() {
+          if (musicTimer) return;
+          musicTimer = setInterval(function(){
+            if (muted || STATE.mode !== 'playing') return;
+            var n = MELODY[musicStep % MELODY.length]; musicStep++;
+            tone(n, n, 0.22, 'triangle', 0.045, 0);
+            if (musicStep % 4 === 0) tone(n/2, n/2, 0.4, 'sine', 0.05, 0);
+          }, 300);
+        }
+        var muteBtn = document.getElementById('btn-mute');
+        function paintMute(){ muteBtn.textContent = muted ? '🔇' : '🔊'; }
+        paintMute();
+        muteBtn.addEventListener('click', function(){
+          muted = !muted; paintMute();
+          try { localStorage.setItem('kucing3d-muted', muted ? '1' : '0'); } catch(e) {}
+          if (!muted) { audio(); sfxMeow(); }
+        });
+
         /* ================= THREE SETUP ================= */
         var canvas = document.getElementById('game-canvas');
         var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
@@ -265,7 +321,7 @@
 
         var scene = new THREE.Scene();
         scene.background = new THREE.Color(0x87c5e8);
-        scene.fog = new THREE.Fog(0x9fd0ec, 70, 160);
+        scene.fog = new THREE.Fog(0x9fd0ec, 90, 210);
 
         var camera = new THREE.PerspectiveCamera(58, 1, 0.1, 400);
         camera.position.set(0, 4.4, 22.5);
@@ -276,9 +332,9 @@
         sun.position.set(28, 42, 18);
         sun.castShadow = true;
         sun.shadow.mapSize.set(2048, 2048);
-        sun.shadow.camera.left = -50; sun.shadow.camera.right = 50;
-        sun.shadow.camera.top = 50; sun.shadow.camera.bottom = -50;
-        sun.shadow.camera.far = 130;
+        sun.shadow.camera.left = -68; sun.shadow.camera.right = 68;
+        sun.shadow.camera.top = 68; sun.shadow.camera.bottom = -68;
+        sun.shadow.camera.far = 170;
         sun.shadow.bias = -0.0004;
         scene.add(sun);
         var fill = new THREE.DirectionalLight(0xbfe0ff, 0.35);
@@ -289,9 +345,11 @@
           var w = window.innerWidth, h = window.innerHeight;
           renderer.setSize(w, h, false);
           camera.aspect = w / h;
+          camera.fov = camera.aspect < 1 ? 68 : 55;
           camera.updateProjectionMatrix();
         }
         window.addEventListener('resize', resize);
+        window.addEventListener('orientationchange', function(){ setTimeout(resize, 120); });
         resize();
 
         /* ================= MATERIALS / HELPERS ================= */
@@ -300,11 +358,11 @@
         }
         function shadowed(mesh) { mesh.castShadow = true; mesh.receiveShadow = true; return mesh; }
 
-        function stripeTexture() {
+        function stripeTexture(base, stripe) {
           var c = document.createElement('canvas'); c.width = 256; c.height = 256;
           var g = c.getContext('2d');
-          g.fillStyle = '#ef8f3c'; g.fillRect(0, 0, 256, 256);
-          g.strokeStyle = '#c96414'; g.lineWidth = 13; g.lineCap = 'round';
+          g.fillStyle = base || '#ef8f3c'; g.fillRect(0, 0, 256, 256);
+          g.strokeStyle = stripe || '#c96414'; g.lineWidth = 13; g.lineCap = 'round';
           for (var i = 0; i < 7; i++) {
             var x = 18 + i * 36;
             g.beginPath();
@@ -318,7 +376,7 @@
         }
 
         /* ================= WORLD ================= */
-        var PARK_R = 42;
+        var PARK_R = 58;
 
         // Outer ground fading into fog
         var outer = new THREE.Mesh(new THREE.CircleGeometry(220, 40), mat(0x77b06a, 1));
@@ -344,6 +402,27 @@
         var planterSoil = new THREE.Mesh(new THREE.CircleGeometry(2.45, 24), mat(0x6b4a2b, 1));
         planterSoil.rotation.x = -Math.PI / 2; planterSoil.position.y = 0.71; scene.add(planterSoil);
 
+        // Pond + rocks + benches (map variation)
+        var pond = new THREE.Mesh(new THREE.CircleGeometry(7.5, 32), new THREE.MeshStandardMaterial({color:0x3fa7e0, roughness:0.25, metalness:0.1, transparent:true, opacity:0.9}));
+        pond.rotation.x = -Math.PI/2; pond.position.set(-34, 0.03, 34); pond.receiveShadow = true; scene.add(pond);
+        var sand = new THREE.Mesh(new THREE.RingGeometry(7.5, 8.6, 32), mat(0xe8d29a, 1));
+        sand.rotation.x = -Math.PI/2; sand.position.set(-34, 0.025, 34); sand.receiveShadow = true; scene.add(sand);
+        var rockMat = mat(0x9aa5ad, 0.95);
+        [[36,36,1.4],[-40,-8,1.1],[12,44,1.2],[-16,-44,1.3],[46,8,1.0]].forEach(function(rk){
+          var rock = shadowed(new THREE.Mesh(new THREE.DodecahedronGeometry(rk[2],0), rockMat));
+          rock.position.set(rk[0], rk[2]*0.55, rk[1]); rock.rotation.set(rk[0], rk[1], 0); scene.add(rock);
+        });
+        [[18,18],[-18,18],[18,-18]].forEach(function(bp){
+          var bench = new THREE.Group();
+          var seat = shadowed(new THREE.Mesh(new THREE.BoxGeometry(3,0.18,1), mat(0x8a5a33,0.9)));
+          seat.position.y = 0.65; bench.add(seat);
+          [-1.2,1.2].forEach(function(lx){
+            var leg = new THREE.Mesh(new THREE.BoxGeometry(0.18,0.65,0.9), mat(0x5d8a4a,0.9));
+            leg.position.set(lx,0.32,0); bench.add(leg);
+          });
+          bench.position.set(bp[0],0,bp[1]); bench.rotation.y = bp[0]*0.1; scene.add(bench);
+        });
+
         // Trees
         var trunkMat = mat(0x8a5a33, 0.95);
         var leafMats = [mat(0x3f9142, 0.9), mat(0x55a84e, 0.9), mat(0x2f7d3c, 0.9)];
@@ -364,13 +443,13 @@
           return { x: x, z: z, r: 1.1 * s };
         }
         var obstacles = [];
-        var treeSpots = [[-20, -14], [18, -20], [-30, 6], [26, 12], [-12, 24], [14, 28], [-34, -20], [34, -6], [4, -32], [-6, -26], [30, 26], [-26, 22]];
+        var treeSpots = [[-20,-14],[18,-20],[-30,6],[26,12],[-12,24],[14,28],[-34,-20],[34,-6],[4,-32],[-6,-26],[30,26],[-26,22],[-44,-34],[44,30],[-48,18],[48,-28],[0,48],[-20,44],[24,-44],[40,44]];
         for (var ti = 0; ti < treeSpots.length; ti++) obstacles.push(makeTree(treeSpots[ti][0], treeSpots[ti][1], 0.9 + Math.random() * 0.5));
 
         // Bushes
-        for (var bi = 0; bi < 10; bi++) {
-          var ba = (bi / 10) * Math.PI * 2 + 0.35;
-          var br = 36 + Math.random() * 3;
+        for (var bi = 0; bi < 16; bi++) {
+          var ba = (bi / 16) * Math.PI * 2 + 0.35;
+          var br = 50 + Math.random() * 4;
           var bush = shadowed(new THREE.Mesh(new THREE.SphereGeometry(1.2 + Math.random() * 0.7, 12, 10), leafMats[bi % 3]));
           bush.scale.y = 0.72;
           bush.position.set(Math.cos(ba) * br, 0.75, Math.sin(ba) * br);
@@ -378,6 +457,7 @@
           obstacles.push({ x: bush.position.x, z: bush.position.z, r: 1.5 });
         }
         obstacles.push({ x: 0, z: 0, r: 3.1 });
+        obstacles.push({ x: -34, z: 34, r: 8.2 });
 
         // Flowers (instanced dots of color)
         (function flowers() {
@@ -387,7 +467,7 @@
             var inst = new THREE.InstancedMesh(geo, mat(colors[ci], 0.6), 26);
             var m4 = new THREE.Matrix4();
             for (var i = 0; i < 26; i++) {
-              var a = Math.random() * Math.PI * 2, r = 5 + Math.random() * 34;
+              var a = Math.random() * Math.PI * 2, r = 5 + Math.random() * 48;
               if (r > 11 && r < 15.5) r += 5;
               m4.setPosition(Math.cos(a) * r, 0.22, Math.sin(a) * r);
               inst.setMatrixAt(i, m4);
@@ -430,7 +510,7 @@
           var roofCols = [0xb5522f, 0x7a4a8c, 0x3f6d9e, 0x8c4a3f, 0x546e7a];
           for (var i = 0; i < 7; i++) {
             var a = (i / 7) * Math.PI * 2 + 0.45;
-            var d = 62 + (i % 3) * 9;
+            var d = 82 + (i % 3) * 10;
             var h = new THREE.Group();
             var w = 9 + (i % 3) * 2, hh = 5.5 + (i % 2) * 1.6;
             var wall = new THREE.Mesh(new THREE.BoxGeometry(w, hh, 8), mat(wallCols[i % 5], 0.9));
@@ -488,9 +568,16 @@
         })();
 
         /* ================= CAT ================= */
-        var catTex = stripeTexture();
+        var SKINS = {
+          oren:   { base:'#ef8f3c', stripe:'#c96414', cream:0xfff1dd, name:'Oren' },
+          hitam:  { base:'#2e2a33', stripe:'#17141c', cream:0x4a4453, name:'Hitam' },
+          belang: { base:'#f4f1ea', stripe:'#3a3a3a', cream:0xffffff, name:'Belang' }
+        };
+        var skinKey = 'oren';
+        try { if (SKINS[localStorage.getItem('kucing3d-skin')]) skinKey = localStorage.getItem('kucing3d-skin'); } catch(e) {}
+        var catTex = stripeTexture(SKINS[skinKey].base, SKINS[skinKey].stripe);
         var furMat = new THREE.MeshStandardMaterial({ map: catTex, roughness: 0.9 });
-        var creamMat = mat(0xfff1dd, 0.9);
+        var creamMat = mat(SKINS[skinKey].cream, 0.9);
         var pinkMat = mat(0xf2789f, 0.6);
         var darkMat = mat(0x2b2b2b, 0.4);
 
@@ -617,7 +704,7 @@
         var FISH_COUNT = 7;
         function randomFishPos(high) {
           var a = Math.random() * Math.PI * 2;
-          var r = 6 + Math.random() * 31;
+          var r = 6 + Math.random() * (31 + Math.min(STATE.level * 3, 18));
           var x = Math.cos(a) * r, z = Math.sin(a) * r;
           // keep out of the planter
           if (Math.sqrt(x * x + z * z) < 4.4) { x += 5; }
@@ -630,7 +717,7 @@
           f.userData.golden = golden;
           f.userData.high = high;
           f.userData.born = perfNow;
-          f.userData.life = golden ? 9000 : Infinity;
+          f.userData.life = golden ? Math.max(4000, 9500 - STATE.level * 800) : Infinity;
           f.visible = true;
         }
         for (var fi = 0; fi < FISH_COUNT; fi++) {
@@ -644,7 +731,7 @@
         fishes.push(goldFish);
 
         /* ================= GAME STATE ================= */
-        var STATE = { mode: 'menu', score: 0, fish: 0, gold: 0, combo: 0, bestCombo: 0, lastCatch: -10, timeLeft: 90, goldTimer: 6 };
+        var STATE = { mode: 'menu', score: 0, fish: 0, gold: 0, combo: 0, bestCombo: 0, lastCatch: -10, timeLeft: 90, goldTimer: 6, level: 1 };
         var catState = { x: 0, z: 14, y: 0, vy: 0, heading: Math.PI, speed: 0, grounded: true };
         var camYaw = Math.PI, camPitch = 0.34;
         var keys = {};
@@ -656,6 +743,33 @@
         var timerEl = document.getElementById('timer-num');
         var timerBar = document.getElementById('timer-bar');
         var comboEl = document.getElementById('combo-pop');
+        var levelEl = document.getElementById('level-val');
+        function loadBoard(){ try { return JSON.parse(localStorage.getItem('kucing3d-board')||'[]'); } catch(e){ return []; } }
+        function paintBoard(el){
+          var b = loadBoard();
+          var html = '<h3>🏆 Papan Skor</h3>';
+          if (!b.length) html += '<div>Belum ada skor. Jadilah yang pertama!</div>';
+          b.slice(0,5).forEach(function(r,i){
+            html += '<div>' + (i+1) + '. <b>' + r.score + '</b> poin — ' + r.fish + ' ikan · Lv ' + r.level + ' · ' + r.cat + '</div>';
+          });
+          el.innerHTML = html;
+        }
+        function paintBoards(){ paintBoard(document.getElementById('board-start')); paintBoard(document.getElementById('board-end')); }
+        paintBoards();
+        // character picker
+        var pickBtns = document.querySelectorAll('#cat-pick button');
+        function paintPick(){ pickBtns.forEach(function(b){ b.classList.toggle('sel', b.dataset.cat === skinKey); }); }
+        paintPick();
+        pickBtns.forEach(function(b){
+          b.addEventListener('click', function(){
+            skinKey = b.dataset.cat; paintPick();
+            try { localStorage.setItem('kucing3d-skin', skinKey); } catch(e) {}
+            var sk = SKINS[skinKey];
+            furMat.map = stripeTexture(sk.base, sk.stripe); furMat.needsUpdate = true;
+            creamMat.color.setHex(sk.cream);
+            audio(); sfxMeow();
+          });
+        });
 
         function popCombo(text) {
           comboEl.textContent = text;
@@ -666,7 +780,7 @@
 
         function resetGame() {
           STATE.score = 0; STATE.fish = 0; STATE.gold = 0;
-          STATE.combo = 0; STATE.bestCombo = 0; STATE.lastCatch = -10;
+          STATE.combo = 0; STATE.bestCombo = 0; STATE.lastCatch = -10; STATE.level = 1;
           STATE.timeLeft = 90; STATE.goldTimer = 5 + Math.random() * 4;
           catState.x = 0; catState.z = 14; catState.y = 0; catState.vy = 0; catState.heading = Math.PI;
           camYaw = Math.PI;
@@ -676,6 +790,7 @@
         }
         function updateHUD() {
           scoreEl.textContent = STATE.score;
+          levelEl.textContent = STATE.level;
           fishEl.textContent = STATE.fish + ' 🐟';
           var t = Math.max(0, Math.ceil(STATE.timeLeft));
           timerEl.textContent = t;
@@ -690,7 +805,7 @@
           document.getElementById('start-overlay').classList.add('hidden');
           document.getElementById('end-overlay').classList.add('hidden');
           document.body.classList.add('playing');
-          sfxMeow();
+          sfxMeow(); startMusic();
         }
         function endGame() {
           STATE.mode = 'ended';
@@ -704,6 +819,13 @@
           else if (STATE.fish >= 15) msg = 'Hebat! Si Oren kenyang dan senang! 🐱';
           else if (STATE.fish >= 7) msg = 'Lumayan! Perut Si Oren mulai terisi.';
           document.getElementById('final-msg').textContent = msg;
+          try {
+            var board = loadBoard();
+            board.push({ score: STATE.score, fish: STATE.fish, level: STATE.level, cat: SKINS[skinKey].name });
+            board.sort(function(a,b){ return b.score - a.score; });
+            localStorage.setItem('kucing3d-board', JSON.stringify(board.slice(0,10)));
+          } catch(e) {}
+          paintBoards();
           document.getElementById('end-overlay').classList.remove('hidden');
           sfxEnd();
           setTimeout(sfxMeow, 550);
@@ -711,6 +833,14 @@
 
         document.getElementById('btn-start').addEventListener('click', startGame);
         document.getElementById('btn-again').addEventListener('click', startGame);
+        document.getElementById('btn-share').addEventListener('click', function(){
+          var text = '🐱 Skor Game Kucing 3D-ku: ' + STATE.score + ' poin, ' + STATE.fish + ' ikan, Level ' + STATE.level + '! Berani ngalahin? Main gratis:';
+          var url = 'https://zenonersgames.blogspot.com/';
+          if (navigator.share) { navigator.share({ title: 'Game Kucing 3D', text: text, url: url }).catch(function(){}); }
+          else if (navigator.clipboard) {
+            navigator.clipboard.writeText(text + ' ' + url).then(function(){ popCombo('Skor tersalin! 📋'); });
+          } else { window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank'); }
+        });
 
         /* ================= INPUT ================= */
         window.addEventListener('keydown', function (e) {
@@ -789,7 +919,7 @@
         /* ================= SIMULATION ================= */
         function catchFish(f) {
           var now = perfNow / 1000;
-          if (now - STATE.lastCatch < 3) STATE.combo += 1; else STATE.combo = 1;
+          if (now - STATE.lastCatch < Math.max(1.6, 3.2 - STATE.level * 0.25)) STATE.combo += 1; else STATE.combo = 1;
           STATE.lastCatch = now;
           if (STATE.combo > STATE.bestCombo) STATE.bestCombo = STATE.combo;
           var base = f.userData.golden ? 30 : 10;
@@ -802,8 +932,14 @@
             if (STATE.combo >= 3) popCombo('Kombo x' + STATE.combo + '  +' + (base + bonus));
             else popCombo('+' + (base + bonus));
           }
-          if (f.userData.golden) { f.visible = false; STATE.goldTimer = 7 + Math.random() * 6; }
-          else spawnFish(f, false, Math.random() < 0.34);
+          var newLevel = 1 + Math.floor(STATE.fish / 8);
+          if (newLevel > STATE.level) {
+            STATE.level = newLevel;
+            popCombo('⭐ LEVEL ' + STATE.level + '!');
+            tone(659,659,0.12,'triangle',0.2,0); tone(880,880,0.2,'triangle',0.2,0.12);
+          }
+          if (f.userData.golden) { f.visible = false; STATE.goldTimer = Math.max(4, 7 + Math.random() * 6 - STATE.level); }
+          else spawnFish(f, false, Math.random() < Math.min(0.34 + STATE.level * 0.06, 0.7));
           updateHUD();
         }
 
@@ -819,7 +955,7 @@
           var moving = len > 0.12;
           if (len > 1) { ix /= len; iz /= len; len = 1; }
 
-          var maxSpeed = 7.2 + Math.min(STATE.fish * 0.06, 1.6);
+          var maxSpeed = 7.2 + Math.min(STATE.fish * 0.06, 1.6) + (STATE.level - 1) * 0.35;
           var targetSpeed = moving ? maxSpeed * Math.min(len, 1) : 0;
           catState.speed += (targetSpeed - catState.speed) * Math.min(1, dt * 9);
 
